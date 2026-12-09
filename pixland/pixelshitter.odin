@@ -4,13 +4,14 @@ import rl "vendor:raylib"
 import rnd "core:math/rand"
 import "core:math"
 
-grid_size_x :i32: 64;
-grid_size_y :i32: 32;
-pixel_scaling_factor : f32 = 16
+grid_size_x :i32: 128;
+grid_size_y :i32: 64;
+pixel_scaling_factor : f32 =6
 pixel_buffer:[grid_size_x * grid_size_y]pixel
 pixel_grid:[grid_size_x * grid_size_y]pixel
 cursor :rl.Vector2 = rl.Vector2{0,0}
 light_grid:[grid_size_x * grid_size_y]f32
+spawn_block_type:pixel_type = pixel_type.sand
 
 pixel :: struct {
     velocity: rl.Vector2,
@@ -38,7 +39,7 @@ main :: proc() {
 
     rl.InitWindow(i32(pixel_scaling_factor * f32(grid_size_x)), i32(pixel_scaling_factor * f32(grid_size_y)), "pixelshitter")
     screen_width := rl.GetScreenWidth()
-    rl.SetTargetFPS(60)
+    rl.SetTargetFPS(120)
 
     tick :i32 = 0
     for (!rl.WindowShouldClose())
@@ -48,43 +49,61 @@ main :: proc() {
         tick += 1
         rl.ClearBackground(rl.BLACK)
 
-        move_cursor(1)
-
+//        move_cursor(1)
+        
         
         for l:i32; l < len(light_grid); l+=1{
             light_grid[l] = math.max(0.0, light_grid[l] * 0.95);
         }
-        spawn_idx := grid_idx(i32(cursor.x), grid_size_y - i32(cursor.y) -1)
+        mouse_pos := rl.GetMousePosition() / pixel_scaling_factor
+        spawn_x :i32 = clamp(i32(mouse_pos.x), 0, grid_size_x);
+        spawn_y :i32 = clamp(i32(mouse_pos.y), 0, grid_size_y);
+        cursor = { f32(spawn_x), f32(spawn_y) }
+        
+        spawn_idx :i32= grid_idx(spawn_x, grid_size_y - spawn_y - 1)
         
         if (rl.IsKeyDown(rl.KeyboardKey.ONE)) {
-            make_type(spawn_idx, pixel_type.sand)
+            spawn_block_type = pixel_type.sand
+//            make_type(spawn_idx, pixel_type.sand)
         }
         else if (rl.IsKeyDown(rl.KeyboardKey.TWO)) {
-            make_type(spawn_idx, pixel_type.water)
+            spawn_block_type = pixel_type.water
+//            make_type(spawn_idx, pixel_type.water)
         }
         else if (rl.IsKeyDown(rl.KeyboardKey.THREE)) {
-            make_type(spawn_idx, pixel_type.stone)
+            spawn_block_type = pixel_type.stone
+//            make_type(spawn_idx, pixel_type.stone)
         }
         else if (rl.IsKeyDown(rl.KeyboardKey.FOUR)) {
-            make_type(spawn_idx, pixel_type.lava)
+            spawn_block_type = pixel_type.lava
+//            make_type(spawn_idx, pixel_type.lava)
         }
         else if (rl.IsKeyDown(rl.KeyboardKey.FIVE)) {
-            make_type(spawn_idx, pixel_type.smoke)
+            spawn_block_type = pixel_type.smoke
+//            make_type(spawn_idx, pixel_type.smoke)
         }
         else if (rl.IsKeyDown(rl.KeyboardKey.SIX)) {
-            make_type(spawn_idx, pixel_type.obby)
+            spawn_block_type = pixel_type.obby
+//            make_type(spawn_idx, pixel_type.obby)
         }
         else if (rl.IsKeyPressed(rl.KeyboardKey.SEVEN)) {
-            make_type(spawn_idx, pixel_type.light)
+            spawn_block_type = pixel_type.light
+//            make_type(spawn_idx, pixel_type.light)
         }
         else if (rl.IsKeyDown(rl.KeyboardKey.EIGHT)) {
-            make_type(spawn_idx, pixel_type.acid)
+            spawn_block_type = pixel_type.acid
+//            make_type(spawn_idx, pixel_type.acid)
         }
         else if (rl.IsKeyDown(rl.KeyboardKey.DELETE)) {
-            make_type(spawn_idx, pixel_type.air)
+            spawn_block_type = pixel_type.air
+//            make_type(spawn_idx, pixel_type.air)
         }
         else if (rl.IsKeyDown(rl.KeyboardKey.SPACE)) {
             bomb(i32(cursor.x), grid_size_y - i32(cursor.y) -1, 3)
+        }
+        
+        if (rl.IsMouseButtonDown(rl.MouseButton.LEFT)) {
+            make_type(spawn_idx, spawn_block_type)
         }
 
         for i:i32; i < len(pixel_type); i += 1 
@@ -100,7 +119,7 @@ main :: proc() {
                 }
                 pixel_idx := grid_idx(x,y);
                 pixel := pixel_grid[pixel_idx];
-                if (pixel.pixel_type == pixel_type.air || pixel.pixel_type == pixel_type.obby || pixel.last_tick >= tick || pixel.pixel_type != t || (pixel.speed > 0 && tick % pixel.speed != 0)) {
+                if (pixel.pixel_type == pixel_type.air || pixel.pixel_type == pixel_type.obby || pixel.last_tick >= tick || pixel.pixel_type != t) {
                     continue
                 }
                 pixel.last_tick = tick + 1;
